@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # WPF と Windows の Core Audio を使うので Windows で回す(テストは偽の Core Audio で、音も窓も出さない)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          dotnet-version: 10.0.x
+
+      - name: ビルド
+        run: dotnet build HushSwitch.slnx -c Release
+
+      # 失敗した件数を終了コードで返す
+      - name: テスト
+        run: dotnet run --project tests/HushSwitch.Tests -c Release --no-build
